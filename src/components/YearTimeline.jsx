@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  Building2,
   CalendarDays,
   ChevronDown,
+  Coins,
   FileText,
   Landmark,
   Search,
@@ -19,10 +21,6 @@ import {
 const PAGE_SIZE_CHAPTERS = 10;
 const PAGE_SIZE_LEDGER = 16;
 
-/**
- * Generates a plain-English description of any single filing event so a business owner
- * understands each row without decoding corporate jargon.
- */
 function describeEvent(event, unitMode) {
   switch (event.formKey) {
     case 'incorporation':
@@ -77,18 +75,18 @@ function getCategoryForForm(formKey) {
 }
 
 /**
- * Displays the company's journey in two switchable views:
- * 1. Year-by-Year Chapters (narrative flow grouped by Indian financial year)
- * 2. Chronological Filings Ledger (searchable, filterable, paginated table/cards)
+ * Year-by-year company chapters & searchable filings ledger styled in the
+ * Teal Treasury cream/paper aesthetic with a 4-pillar summary strip on top.
  */
 export default function YearTimeline({
-  chapters,
-  filings,
-  loanAnalysis,
+  analysis,
   unitMode,
   selectedFy,
   onSelectFy,
 }) {
+  const { chapters, filings, loanAnalysis, governance, missingYears, missingAnnualReturnYears } =
+    analysis;
+
   const [viewMode, setViewMode] = useState('chapters'); // 'chapters' | 'ledger'
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
@@ -105,7 +103,6 @@ export default function YearTimeline({
 
   const queryLower = searchQuery.trim().toLowerCase();
 
-  // Filter chapters for search query
   const filteredChapters = useMemo(() => {
     if (!queryLower) return chapters;
     return chapters.filter((ch) => {
@@ -119,7 +116,6 @@ export default function YearTimeline({
     });
   }, [chapters, queryLower]);
 
-  // Filter individual ledger filings by category and search
   const filteredFilings = useMemo(() => {
     return filings.filter((f) => {
       if (categoryFilter === 'flagged') {
@@ -143,329 +139,386 @@ export default function YearTimeline({
   const displayedChapters = filteredChapters.slice(0, visibleChapters);
   const displayedFilings = filteredFilings.slice(0, visibleLedgerCount);
 
+  const pillars = [
+    {
+      Icon: Building2,
+      title: 'Incorporation',
+      text: governance.incorporation
+        ? `${formatDisplayDate(governance.incorporation.filed)} · ${formatCurrencyINR(
+            governance.initialCapitalInr,
+            unitMode
+          )}`
+        : 'Not recorded',
+    },
+    {
+      Icon: Coins,
+      title: 'Equity Raised',
+      text:
+        governance.totalRaisedInr > 0
+          ? `${formatCurrencyINR(governance.totalRaisedInr, unitMode)} across ${formatCount(
+              governance.totalSharesAllotted
+            )} shares`
+          : 'No share allotments',
+    },
+    {
+      Icon: Landmark,
+      title: 'Loans & Charges',
+      text:
+        loanAnalysis.totalBorrowedInr > 0
+          ? `${formatCurrencyINR(loanAnalysis.totalBorrowedInr, unitMode)}${
+              loanAnalysis.loanRecords.some((l) => l.status === 'paradox')
+                ? ' (Timeline conflict)'
+                : ''
+            }`
+          : 'Zero debt filings',
+    },
+    {
+      Icon: CalendarDays,
+      title: 'Filing Coverage',
+      text: `${missingYears.length} missing Accounts FY · ${missingAnnualReturnYears.length} missing ARs`,
+    },
+  ];
+
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
-      {/* Header & View Switcher */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-lg font-bold tracking-tight text-slate-950 sm:text-xl">
-            Year-by-Year Company Story
-          </h2>
-          <p className="mt-0.5 text-xs text-slate-600 sm:text-sm">
-            {chapters.length} financial {chapters.length === 1 ? 'year' : 'years'} ·{' '}
-            {filings.length} cleaned filings in chronological order.
-          </p>
-        </div>
-
-        <div className="inline-flex self-start rounded-lg border border-slate-200 bg-slate-100 p-0.5">
-          <button
-            type="button"
-            onClick={() => setViewMode('chapters')}
-            className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-              viewMode === 'chapters'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Year Chapters
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode('ledger')}
-            className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-              viewMode === 'ledger'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            All Filings ({filings.length})
-          </button>
-        </div>
-      </div>
-
-      {/* Search & Filter Toolbar */}
-      <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative flex-1 sm:max-w-xs">
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
-            aria-hidden="true"
-          />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => {
-              setSearchQuery(e.target.value);
-              setVisibleChapters(PAGE_SIZE_CHAPTERS);
-              setVisibleLedgerCount(PAGE_SIZE_LEDGER);
-            }}
-            placeholder="Search ID, form, director, year…"
-            className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none"
-          />
-        </div>
-
-        {viewMode === 'ledger' && (
-          <div className="flex flex-wrap gap-1.5">
-            {[
-              { id: 'all', label: 'All' },
-              { id: 'accounts', label: 'Accounts & Returns' },
-              { id: 'governance', label: 'Board & Equity' },
-              { id: 'loans', label: 'Loans & Charges' },
-              { id: 'flagged', label: 'Flagged' },
-            ].map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => {
-                  setCategoryFilter(cat.id);
-                  setVisibleLedgerCount(PAGE_SIZE_LEDGER);
-                }}
-                className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
-                  categoryFilter === cat.id
-                    ? 'bg-blue-900 text-white'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                {cat.label}
-              </button>
-            ))}
+    <section
+      id="timeline"
+      className="ttl-sec border-t border-[#e2e0d6]"
+      data-sec="timeline"
+    >
+      <div className="ttl-wrap">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <div className="ttl-label mb-3">Chronology &amp; Milestones</div>
+            <h2 className="ttl-h2 text-[#10292d]">
+              What happened, <span className="ttl-gold">year by year</span>
+            </h2>
           </div>
-        )}
-      </div>
 
-      {/* View 1: Year-by-Year Chapters */}
-      {viewMode === 'chapters' ? (
-        filteredChapters.length === 0 ? (
-          <p className="mt-6 text-center text-sm text-slate-500">
-            No financial years match &ldquo;{searchQuery}&rdquo;.
-          </p>
-        ) : (
-          <div className="mt-5 space-y-3.5">
-            {displayedChapters.map((chapter) => {
-              const fin = chapter.financial;
-              const isSelected = selectedFy === chapter.financialYear;
-
-              return (
-                <article
-                  key={chapter.financialYear}
-                  onClick={() => onSelectFy(chapter.financialYear)}
-                  className={`rounded-xl border p-4 transition-colors cursor-pointer ${
-                    isSelected
-                      ? 'border-blue-400 bg-blue-50/40'
-                      : fin?.isMissing
-                      ? 'border-dashed border-amber-300 bg-amber-50/30 hover:bg-amber-50/50'
-                      : 'border-slate-200 bg-slate-50/40 hover:bg-slate-50'
-                  }`}
-                >
-                  {/* Chapter Title Row */}
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-bold text-white tabular-nums">
-                        <CalendarDays className="h-3.5 w-3.5 text-blue-300" aria-hidden="true" />
-                        FY {chapter.financialYear}
-                      </span>
-
-                      {fin?.isMissing && (
-                        <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
-                          Missing Accounts
-                        </span>
-                      )}
-                      {fin?.isRevised && (
-                        <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-[11px] font-semibold text-blue-800">
-                          Revised Accounts
-                        </span>
-                      )}
-                      {fin?.suspectedUnitError && (
-                        <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900">
-                          Unit Typo Flagged
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Financial metric summary on right */}
-                    {fin && !fin.isMissing && (
-                      <div className="flex flex-wrap items-center gap-3 text-xs tabular-nums">
-                        <span>
-                          <span className="text-slate-500">Rev </span>
-                          <strong className="font-bold text-slate-950">
-                            {formatFromLakhs(fin.revenueLakhs, unitMode)}
-                          </strong>
-                          {fin.revenueGrowthPct !== null && (
-                            <span
-                              className={`ml-1 font-semibold ${
-                                fin.revenueGrowthPct >= 0 ? 'text-emerald-700' : 'text-rose-700'
-                              }`}
-                            >
-                              ({formatPercent(fin.revenueGrowthPct, { showPlus: true })})
-                            </span>
-                          )}
-                        </span>
-                        <span className="text-slate-300">|</span>
-                        <span>
-                          <span className="text-slate-500">Profit </span>
-                          <strong
-                            className={`font-bold ${
-                              fin.profitLakhs < 0 ? 'text-rose-700' : 'text-emerald-700'
-                            }`}
-                          >
-                            {formatFromLakhs(fin.profitLakhs, unitMode)}
-                          </strong>
-                        </span>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Corporate events within this year */}
-                  {chapter.events.length > 0 && (
-                    <ul className="mt-3 space-y-1.5 border-t border-slate-200/70 pt-3">
-                      {chapter.events.map((ev) => (
-                        <li
-                          key={`${ev.id}-${ev.filed}-${ev.form}`}
-                          className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs leading-relaxed text-slate-700"
-                        >
-                          <span className="shrink-0 font-mono text-[11px] font-semibold text-slate-500">
-                            {ev.id}
-                          </span>
-                          <span className="shrink-0 text-[11px] text-slate-400">
-                            {formatDisplayDate(ev.filed)}
-                          </span>
-                          <span
-                            className={`shrink-0 rounded px-1.5 py-0.5 text-[10.5px] font-semibold ${
-                              ev.isParadox
-                                ? 'bg-rose-100 text-rose-800'
-                                : 'bg-white text-slate-700 ring-1 ring-slate-200'
-                            }`}
-                          >
-                            {ev.form}
-                          </span>
-                          <span className="min-w-0 flex-1 break-words text-slate-800">
-                            {describeEvent(ev, unitMode)}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-
-                  {/* Warnings associated with this chapter */}
-                  {chapter.warnings.length > 0 && (
-                    <div className="mt-2.5 space-y-1">
-                      {chapter.warnings.map((warn, wIdx) => (
-                        <p
-                          key={wIdx}
-                          className="flex items-start gap-1.5 text-[11.5px] font-medium text-amber-800"
-                        >
-                          <AlertTriangle
-                            className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600"
-                            aria-hidden="true"
-                          />
-                          <span className="break-words">{warn}</span>
-                        </p>
-                      ))}
-                    </div>
-                  )}
-                </article>
-              );
-            })}
-
-            {/* Pagination control for very long multi-decade datasets */}
-            {filteredChapters.length > visibleChapters && (
-              <div className="flex items-center justify-center gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setVisibleChapters((c) => c + PAGE_SIZE_CHAPTERS)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer"
-                >
-                  <ChevronDown className="h-4 w-4" aria-hidden="true" />
-                  Show {Math.min(PAGE_SIZE_CHAPTERS, filteredChapters.length - visibleChapters)}{' '}
-                  more years ({filteredChapters.length - visibleChapters} remaining)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setVisibleChapters(filteredChapters.length)}
-                  className="text-xs font-semibold text-blue-800 hover:underline cursor-pointer"
-                >
-                  Show all
-                </button>
-              </div>
-            )}
+          <div className="ttl-seg self-start sm:self-auto">
+            <button
+              type="button"
+              aria-selected={viewMode === 'chapters'}
+              onClick={() => setViewMode('chapters')}
+            >
+              Year Chapters
+            </button>
+            <button
+              type="button"
+              aria-selected={viewMode === 'ledger'}
+              onClick={() => setViewMode('ledger')}
+            >
+              All Filings ({filings.length})
+            </button>
           </div>
-        )
-      ) : /* View 2: Chronological Filings Ledger */
-      filteredFilings.length === 0 ? (
-        <p className="mt-6 text-center text-sm text-slate-500">
-          No filings match your search or filter.
-        </p>
-      ) : (
-        <div className="mt-5 space-y-2">
-          {displayedFilings.map((ev) => {
-            const isParadox = paradoxIds.has(ev.id);
-            const category = getCategoryForForm(ev.formKey);
-            const Icon =
-              category === 'loans' ? Landmark : category === 'governance' ? Users : FileText;
+        </div>
 
+        {/* 4-Column Hairline Milestone Strip (Teal Treasury .ttl-cov-items layout) */}
+        <div className="mt-10 grid grid-cols-1 border-t border-[#e2e0d6] sm:grid-cols-2 lg:grid-cols-4">
+          {pillars.map((p, idx) => {
+            const Icon = p.Icon;
             return (
               <div
-                key={`${ev.id}-${ev.sourceIndex}`}
-                className={`flex flex-col gap-2 rounded-xl border p-3.5 sm:flex-row sm:items-center sm:justify-between ${
-                  isParadox ? 'border-rose-300 bg-rose-50/40' : 'border-slate-200 bg-white'
-                }`}
+                key={p.title}
+                className={`flex flex-col gap-1 py-5 ${
+                  idx > 0
+                    ? 'border-t border-[#e2e0d6] sm:border-t-0 lg:border-l lg:pl-5'
+                    : ''
+                } ${idx % 2 === 1 ? 'sm:border-l sm:pl-5 lg:border-l' : 'sm:pr-5'}`}
               >
-                <div className="flex min-w-0 items-start gap-3">
-                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                  </div>
-
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-slate-800">{ev.id}</span>
-                      <span className="text-xs font-semibold text-slate-900">{ev.form}</span>
-                      <span className="text-xs text-slate-500">{formatDisplayDate(ev.filed)}</span>
-                      {ev.financialYear && (
-                        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10.5px] font-medium text-slate-600">
-                          FY {ev.financialYear}
-                        </span>
-                      )}
-                      {ev.dateFormat !== 'iso' && (
-                        <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10.5px] font-semibold text-blue-800">
-                          Date parsed from {ev.rawFiled}
-                        </span>
-                      )}
-                      {isParadox && (
-                        <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10.5px] font-bold text-rose-800">
-                          Timeline Paradox
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-700 break-words">
-                      {describeEvent(ev, unitMode)}
-                    </p>
-                  </div>
-                </div>
+                <span className="grid h-10 w-10 place-items-center rounded-xl border border-[#e2e0d6] bg-white text-[#8c7b33]">
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <b className="mt-3 text-sm font-medium text-[#10292d]">{p.title}</b>
+                <small className="text-xs text-[#66726f]">{p.text}</small>
               </div>
             );
           })}
+        </div>
 
-          {filteredFilings.length > visibleLedgerCount && (
-            <div className="flex items-center justify-center gap-3 pt-3">
-              <button
-                type="button"
-                onClick={() => setVisibleLedgerCount((c) => c + PAGE_SIZE_LEDGER)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer"
-              >
-                <ChevronDown className="h-4 w-4" aria-hidden="true" />
-                Load {Math.min(PAGE_SIZE_LEDGER, filteredFilings.length - visibleLedgerCount)} more
-                filings ({filteredFilings.length - visibleLedgerCount} remaining)
-              </button>
-              <button
-                type="button"
-                onClick={() => setVisibleLedgerCount(filteredFilings.length)}
-                className="text-xs font-semibold text-blue-800 hover:underline cursor-pointer"
-              >
-                Show all
-              </button>
+        {/* Main White Timeline Card */}
+        <div className="mt-8 rounded-2xl border border-[#e2e0d6] bg-white p-5 sm:p-6">
+          {/* Search & Filters */}
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative flex-1 sm:max-w-xs">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#66726f]"
+                aria-hidden="true"
+              />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setVisibleChapters(PAGE_SIZE_CHAPTERS);
+                  setVisibleLedgerCount(PAGE_SIZE_LEDGER);
+                }}
+                placeholder="Search ID, form, director, year…"
+                className="w-full rounded-full border border-[#e2e0d6] bg-[#f5f4ee]/60 py-2 pr-3 pl-9 text-xs text-[#10292d] placeholder:text-[#66726f] focus:border-[#0f3238] focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            {viewMode === 'ledger' && (
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { id: 'all', label: 'All' },
+                  { id: 'accounts', label: 'Accounts & Returns' },
+                  { id: 'governance', label: 'Board & Equity' },
+                  { id: 'loans', label: 'Loans & Charges' },
+                  { id: 'flagged', label: 'Flagged' },
+                ].map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => {
+                      setCategoryFilter(cat.id);
+                      setVisibleLedgerCount(PAGE_SIZE_LEDGER);
+                    }}
+                    className={`rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                      categoryFilter === cat.id
+                        ? 'bg-[#0f3238] text-white'
+                        : 'bg-[#f5f4ee] text-[#66726f] hover:text-[#10292d]'
+                    }`}
+                  >
+                    {cat.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Chapters vs Ledger */}
+          {viewMode === 'chapters' ? (
+            filteredChapters.length === 0 ? (
+              <p className="mt-6 text-center text-sm text-[#66726f]">
+                No financial years match &ldquo;{searchQuery}&rdquo;.
+              </p>
+            ) : (
+              <div className="mt-5 space-y-3">
+                {displayedChapters.map((chapter) => {
+                  const fin = chapter.financial;
+                  const isSelected = selectedFy === chapter.financialYear;
+
+                  return (
+                    <article
+                      key={chapter.financialYear}
+                      onClick={() => onSelectFy(chapter.financialYear)}
+                      className={`rounded-xl border p-4 transition-colors cursor-pointer ${
+                        isSelected
+                          ? 'border-[#8c7b33] bg-[#f5f4ee]'
+                          : fin?.isMissing
+                          ? 'border-dashed border-[#8c7b33]/50 bg-[#f5f4ee]/60'
+                          : 'border-[#e2e0d6] bg-[#f5f4ee]/35 hover:bg-[#f5f4ee]/70'
+                      }`}
+                    >
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0f3238] px-3 py-1 text-xs font-medium text-white tabular-nums">
+                            FY {chapter.financialYear}
+                          </span>
+                          {fin?.isMissing && (
+                            <span className="rounded-full bg-[#8c7b33]/15 px-2.5 py-0.5 text-[11px] font-medium text-[#8c7b33]">
+                              Missing Accounts
+                            </span>
+                          )}
+                          {fin?.isRevised && (
+                            <span className="rounded-full bg-[#cdc8f6]/60 px-2.5 py-0.5 text-[11px] font-medium text-[#1e1a44]">
+                              Revised Accounts
+                            </span>
+                          )}
+                          {fin?.suspectedUnitError && (
+                            <span className="rounded-full bg-[#8c7b33]/15 px-2.5 py-0.5 text-[11px] font-medium text-[#8c7b33]">
+                              Unit Typo Flagged
+                            </span>
+                          )}
+                        </div>
+
+                        {fin && !fin.isMissing && (
+                          <div className="flex flex-wrap items-center gap-3 text-xs tabular-nums">
+                            <span>
+                              <span className="text-[#66726f]">Rev </span>
+                              <strong className="font-semibold text-[#10292d]">
+                                {formatFromLakhs(fin.revenueLakhs, unitMode)}
+                              </strong>
+                              {fin.revenueGrowthPct !== null && (
+                                <span
+                                  className={`ml-1 font-medium ${
+                                    fin.revenueGrowthPct >= 0
+                                      ? 'text-[#2f7d57]'
+                                      : 'text-[#b3412e]'
+                                  }`}
+                                >
+                                  ({formatPercent(fin.revenueGrowthPct, { showPlus: true })})
+                                </span>
+                              )}
+                            </span>
+                            <span className="text-[#e2e0d6]">|</span>
+                            <span>
+                              <span className="text-[#66726f]">Profit </span>
+                              <strong
+                                className={`font-semibold ${
+                                  fin.profitLakhs < 0 ? 'text-[#b3412e]' : 'text-[#2f7d57]'
+                                }`}
+                              >
+                                {formatFromLakhs(fin.profitLakhs, unitMode)}
+                              </strong>
+                            </span>
+                          </div>
+                        )}
+                      </div>
+
+                      {chapter.events.length > 0 && (
+                        <ul className="mt-3 space-y-1.5 border-t border-[#e2e0d6] pt-3">
+                          {chapter.events.map((ev) => (
+                            <li
+                              key={`${ev.id}-${ev.filed}-${ev.form}`}
+                              className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs leading-relaxed text-[#10292d]"
+                            >
+                              <span className="shrink-0 font-mono text-[11px] font-medium text-[#66726f]">
+                                {ev.id}
+                              </span>
+                              <span className="shrink-0 text-[11px] text-[#66726f]">
+                                {formatDisplayDate(ev.filed)}
+                              </span>
+                              <span
+                                className={`shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-medium ${
+                                  ev.isParadox
+                                    ? 'bg-[#b3412e]/15 text-[#b3412e]'
+                                    : 'border border-[#e2e0d6] bg-white text-[#10292d]'
+                                }`}
+                              >
+                                {ev.form}
+                              </span>
+                              <span className="min-w-0 flex-1 break-words text-[#10292d]">
+                                {describeEvent(ev, unitMode)}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+
+                      {chapter.warnings.length > 0 && (
+                        <div className="mt-2.5 space-y-1">
+                          {chapter.warnings.map((warn, wIdx) => (
+                            <p
+                              key={wIdx}
+                              className="flex items-start gap-1.5 text-[11.5px] font-medium text-[#8c7b33]"
+                            >
+                              <AlertTriangle
+                                className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                                aria-hidden="true"
+                              />
+                              <span className="break-words">{warn}</span>
+                            </p>
+                          ))}
+                        </div>
+                      )}
+                    </article>
+                  );
+                })}
+
+                {filteredChapters.length > visibleChapters && (
+                  <div className="flex items-center justify-center gap-3 pt-3">
+                    <button
+                      type="button"
+                      onClick={() => setVisibleChapters((c) => c + PAGE_SIZE_CHAPTERS)}
+                      className="ttl-btn ttl-btn-ghost ttl-btn-sm"
+                    >
+                      <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                      Show {Math.min(PAGE_SIZE_CHAPTERS, filteredChapters.length - visibleChapters)}{' '}
+                      more years ({filteredChapters.length - visibleChapters} remaining)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setVisibleChapters(filteredChapters.length)}
+                      className="text-xs font-medium text-[#10292d] underline underline-offset-4 cursor-pointer"
+                    >
+                      Show all
+                    </button>
+                  </div>
+                )}
+              </div>
+            )
+          ) : filteredFilings.length === 0 ? (
+            <p className="mt-6 text-center text-sm text-[#66726f]">
+              No filings match your search or filter.
+            </p>
+          ) : (
+            <div className="mt-5 divide-y divide-[#e2e0d6] border-t border-[#e2e0d6]">
+              {displayedFilings.map((ev) => {
+                const isParadox = paradoxIds.has(ev.id);
+                const category = getCategoryForForm(ev.formKey);
+                const Icon =
+                  category === 'loans' ? Landmark : category === 'governance' ? Users : FileText;
+
+                return (
+                  <div
+                    key={`${ev.id}-${ev.sourceIndex}`}
+                    className={`flex flex-col gap-2 py-3.5 sm:flex-row sm:items-center sm:justify-between ${
+                      isParadox ? 'rounded-lg bg-[#b3412e]/5 px-3' : ''
+                    }`}
+                  >
+                    <div className="flex min-w-0 items-start gap-3">
+                      <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#e2e0d6] bg-[#f5f4ee] text-[#10292d]">
+                        <Icon className="h-4 w-4" aria-hidden="true" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-xs font-semibold text-[#10292d]">
+                            {ev.id}
+                          </span>
+                          <span className="text-xs font-medium text-[#10292d]">{ev.form}</span>
+                          <span className="text-xs text-[#66726f]">
+                            {formatDisplayDate(ev.filed)}
+                          </span>
+                          {ev.financialYear && (
+                            <span className="rounded bg-[#f5f4ee] px-1.5 py-0.5 text-[10.5px] text-[#66726f]">
+                              FY {ev.financialYear}
+                            </span>
+                          )}
+                          {ev.dateFormat !== 'iso' && (
+                            <span className="rounded bg-[#cdc8f6]/50 px-1.5 py-0.5 text-[10.5px] font-medium text-[#1e1a44]">
+                              Parsed from {ev.rawFiled}
+                            </span>
+                          )}
+                          {isParadox && (
+                            <span className="rounded bg-[#b3412e]/15 px-1.5 py-0.5 text-[10.5px] font-semibold text-[#b3412e]">
+                              Timeline Paradox
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-1 text-xs leading-relaxed text-[#66726f] break-words">
+                          {describeEvent(ev, unitMode)}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+
+              {filteredFilings.length > visibleLedgerCount && (
+                <div className="flex items-center justify-center gap-3 pt-4">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleLedgerCount((c) => c + PAGE_SIZE_LEDGER)}
+                    className="ttl-btn ttl-btn-ghost ttl-btn-sm"
+                  >
+                    <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                    Load {Math.min(PAGE_SIZE_LEDGER, filteredFilings.length - visibleLedgerCount)}{' '}
+                    more ({filteredFilings.length - visibleLedgerCount} remaining)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setVisibleLedgerCount(filteredFilings.length)}
+                    className="text-xs font-medium text-[#10292d] underline underline-offset-4 cursor-pointer"
+                  >
+                    Show all
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>
-      )}
+      </div>
     </section>
   );
 }

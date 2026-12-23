@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, FileUp, Trash2, X, AlertCircle } from 'lucide-react';
+import { AlertCircle, CheckCircle2, FileUp, Trash2, X } from 'lucide-react';
 import { EDGE_CASE_PRESETS } from '../data/sampleFilings.js';
 import { parseAndCleanInput } from '../utils/filingParser.js';
 
 /**
- * Slide-over drawer allowing anyone to inspect the raw JSON behind the page,
- * paste custom filings, upload a .json file, or trigger 1-click edge-case tests
- * (empty, malformed syntax, partial corruption, or 100+ long dataset).
+ * Slide-over drawer styled in the Teal Treasury palette allowing anyone to inspect raw JSON,
+ * paste custom filings, upload a .json file, or trigger 1-click edge-case tests.
  */
 export default function JsonInspectorModal({
   isOpen,
@@ -17,7 +16,6 @@ export default function JsonInspectorModal({
 }) {
   const [draftText, setDraftText] = useState(rawJsonText);
 
-  // Sync draft text whenever the modal opens or external preset updates
   useEffect(() => {
     if (isOpen) {
       setDraftText(rawJsonText);
@@ -53,39 +51,35 @@ export default function JsonInspectorModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-slate-950/50 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex justify-end bg-[#0c2f35]/50 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-label="JSON Input and Edge-Case Inspector"
     >
-      {/* Clickable backdrop */}
       <div className="hidden flex-1 sm:block" onClick={onClose} />
 
-      {/* Drawer body */}
-      <div className="flex h-full w-full flex-col bg-white shadow-2xl sm:max-w-xl">
-        {/* Top Bar */}
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+      <div className="flex h-full w-full flex-col bg-[#f5f4ee] shadow-2xl sm:max-w-xl">
+        <div className="flex items-center justify-between border-b border-[#e2e0d6] bg-white px-5 py-4">
           <div>
-            <h2 className="text-base font-bold text-slate-950">JSON Input &amp; Edge-Case Tester</h2>
-            <p className="text-xs text-slate-500">
-              Active source: <strong className="text-slate-700">{activePresetLabel}</strong>
+            <h2 className="text-base font-medium text-[#10292d]">
+              JSON Input &amp; Edge-Case Tester
+            </h2>
+            <p className="text-xs text-[#66726f]">
+              Active source: <strong className="text-[#10292d]">{activePresetLabel}</strong>
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
+            className="rounded-lg p-1.5 text-[#66726f] hover:bg-[#f5f4ee] hover:text-[#10292d] cursor-pointer"
             aria-label="Close JSON drawer"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        {/* One-Click Presets */}
-        <div className="border-b border-slate-200 bg-slate-50/80 px-5 py-3.5">
-          <p className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-            Quick Edge-Case Presets (Applies Immediately)
-          </p>
+        <div className="border-b border-[#e2e0d6] bg-[#f5f4ee] px-5 py-3.5">
+          <p className="ttl-k">Quick Edge-Case Presets (Applies Immediately)</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {EDGE_CASE_PRESETS.map((preset) => {
               const isActive = activePresetLabel === preset.label;
@@ -95,10 +89,10 @@ export default function JsonInspectorModal({
                   type="button"
                   onClick={() => handlePresetClick(preset)}
                   title={preset.description}
-                  className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
                     isActive
-                      ? 'border-blue-700 bg-blue-900 text-white'
-                      : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:bg-blue-50/50'
+                      ? 'border-[#0f3238] bg-[#0f3238] text-white'
+                      : 'border-[#e2e0d6] bg-white text-[#10292d] hover:border-[#8c7b33]'
                   }`}
                 >
                   {preset.label}
@@ -108,10 +102,10 @@ export default function JsonInspectorModal({
             <button
               type="button"
               onClick={handleClearBlank}
-              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
                 activePresetLabel === 'Blank Input'
-                  ? 'border-rose-700 bg-rose-700 text-white'
-                  : 'border-slate-200 bg-white text-slate-700 hover:border-rose-300 hover:text-rose-700'
+                  ? 'border-[#b3412e] bg-[#b3412e] text-white'
+                  : 'border-[#e2e0d6] bg-white text-[#10292d] hover:border-[#b3412e]'
               }`}
             >
               <Trash2 className="h-3 w-3" aria-hidden="true" />
@@ -120,25 +114,24 @@ export default function JsonInspectorModal({
           </div>
         </div>
 
-        {/* Live Validation Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-2.5 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e2e0d6] bg-white px-5 py-2.5 text-xs">
           {liveCheck.status === 'ok' ? (
-            <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700">
+            <span className="inline-flex items-center gap-1.5 font-medium text-[#2f7d57]">
               <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
               Valid · {liveCheck.cleanedCount} clean filings
               {liveCheck.duplicateCount > 0 ? ` (${liveCheck.duplicateCount} duplicate)` : ''}
               {liveCheck.rejectedRows.length > 0
-                ? ` · ${liveCheck.rejectedRows.length} broken rows quarantined`
+                ? ` · ${liveCheck.rejectedRows.length} broken quarantined`
                 : ''}
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 font-medium text-amber-800">
+            <span className="inline-flex items-center gap-1.5 font-medium text-[#8c7b33]">
               <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="truncate">{liveCheck.message}</span>
             </span>
           )}
 
-          <label className="inline-flex cursor-pointer items-center gap-1.5 font-semibold text-blue-800 hover:underline">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 font-medium text-[#0f3238] underline underline-offset-2">
             <FileUp className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Upload .json</span>
             <input
@@ -150,24 +143,18 @@ export default function JsonInspectorModal({
           </label>
         </div>
 
-        {/* JSON Textarea */}
         <div className="flex-1 overflow-hidden p-4 sm:p-5">
           <textarea
             value={draftText}
             onChange={(e) => setDraftText(e.target.value)}
             spellCheck={false}
             placeholder="Paste company filings JSON here…"
-            className="h-full w-full resize-none rounded-xl border border-slate-300 bg-slate-950 p-3.5 font-mono text-xs leading-relaxed text-slate-100 focus:border-blue-500 focus:outline-none"
+            className="h-full w-full resize-none rounded-xl border border-[#e2e0d6] bg-[#0c2f35] p-3.5 font-mono text-xs leading-relaxed text-[#eef2ec] focus:border-[#8c7b33] focus:outline-none"
           />
         </div>
 
-        {/* Footer Actions */}
-        <div className="flex items-center justify-between gap-3 border-t border-slate-200 px-5 py-3.5">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-          >
+        <div className="flex items-center justify-between gap-3 border-t border-[#e2e0d6] bg-white px-5 py-3.5">
+          <button type="button" onClick={onClose} className="ttl-btn ttl-btn-ghost ttl-btn-sm">
             Close
           </button>
           <button
@@ -176,7 +163,7 @@ export default function JsonInspectorModal({
               onApplyRawJson(draftText, 'Custom JSON');
               onClose();
             }}
-            className="rounded-xl bg-blue-900 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-800 cursor-pointer"
+            className="ttl-btn ttl-btn-dark ttl-btn-sm"
           >
             Apply JSON to Story
           </button>
