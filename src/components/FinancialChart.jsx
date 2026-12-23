@@ -8,9 +8,9 @@ import {
 } from '../utils/formatters.js';
 
 /**
- * Custom responsive SVG chart showing Revenue and Net Profit/Loss year by year.
- * Handles negative profits below the ₹0 baseline, explicit missing-year gap slots,
- * revised-filing markers, interactive year selection, and horizontal scaling for 25+ year datasets.
+ * Custom responsive SVG chart showing Revenue and Net Profit/Loss year by year,
+ * styled in the Teal Treasury palette (#0f3238 revenue, #2f7d57 profit, #b3412e loss,
+ * #8c7b33 olive-gold stripe for inferred unit fixes).
  */
 export default function FinancialChart({
   financialSeries,
@@ -20,6 +20,7 @@ export default function FinancialChart({
   onToggleUnitFix,
   selectedFy,
   onSelectFy,
+  compact = false,
 }) {
   const [hoveredFy, setHoveredFy] = useState(null);
 
@@ -34,7 +35,6 @@ export default function FinancialChart({
   );
   const firstSuspect = suspectYears[0] || null;
 
-  // Pick a sensible active detail card: hovered/selected year, or default to latest valid year
   const activeFy = hoveredFy || selectedFy || validEntries[validEntries.length - 1]?.financialYear;
   const activeEntry =
     financialSeries.find((item) => item.financialYear === activeFy) ||
@@ -43,32 +43,31 @@ export default function FinancialChart({
 
   if (financialSeries.length === 0) {
     return (
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-        <h2 className="text-lg font-bold text-slate-900">Revenue &amp; Profit Over Time</h2>
-        <div className="mt-4 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center">
-          <p className="text-sm font-medium text-slate-700">
+      <div className={compact ? '' : 'rounded-2xl border border-[#e2e0d6] bg-white p-6'}>
+        <h2 className="text-lg font-medium text-[#10292d]">Revenue &amp; Profit Over Time</h2>
+        <div className="mt-4 rounded-xl border border-dashed border-[#e2e0d6] bg-[#f5f4ee] p-8 text-center">
+          <p className="text-sm font-medium text-[#10292d]">
             No <code className="font-mono text-xs">Accounts</code> filings are present in this
             dataset yet.
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-[#66726f]">
             Once audited accounts are filed, revenue and profit trends will appear here.
           </p>
         </div>
-      </section>
+      </div>
     );
   }
 
-  // Compute SVG geometry and clean rounded Y-axis bounds (supporting negative profits)
-  const svgHeight = 300;
-  const padTop = 28;
+  const svgHeight = compact ? 255 : 295;
+  const padTop = 26;
   const padBottom = 42;
-  const padLeft = 80;
-  const padRight = 24;
+  const padLeft = 78;
+  const padRight = 22;
   const plotHeight = svgHeight - padTop - padBottom;
 
   const colCount = financialSeries.length;
   const slotWidth = colCount > 10 ? 74 : 84;
-  const svgWidth = Math.max(640, padLeft + padRight + colCount * slotWidth);
+  const svgWidth = Math.max(620, padLeft + padRight + colCount * slotWidth);
   const plotWidth = svgWidth - padLeft - padRight;
   const colWidth = plotWidth / colCount;
 
@@ -76,7 +75,6 @@ export default function FinancialChart({
   const rawMax = Math.max(10, ...allValues);
   const rawMin = Math.min(0, ...allValues);
 
-  // Add 15% breathing room at top and bottom so labels never clip
   const maxVal = rawMax * 1.15;
   const minVal = rawMin < 0 ? rawMin * 1.25 : 0;
   const range = maxVal - minVal || 1;
@@ -84,84 +82,76 @@ export default function FinancialChart({
   const valueToY = (val) => padTop + ((maxVal - val) / range) * plotHeight;
   const zeroY = valueToY(0);
 
-  // Build 4 clean horizontal grid ticks including zero
   const ticks = [maxVal * 0.85, maxVal * 0.425, 0];
   if (minVal < -0.5) {
     ticks.push(minVal * 0.8);
   }
 
+  const wrapperClass = compact
+    ? 'bg-white'
+    : 'rounded-2xl border border-[#e2e0d6] bg-white p-5 sm:p-6';
+
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
-      {/* Header & Suspected Unit Error Toggle */}
+    <div className={wrapperClass}>
+      {/* Header & Legend */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h2 className="text-lg font-bold tracking-tight text-slate-950 sm:text-xl">
-            Revenue &amp; Net Profit Over Time
-          </h2>
-          <p className="mt-0.5 text-xs text-slate-600 sm:text-sm">
-            All rupees, lakhs, and crores figures normalized onto a single scale. Tap any year to
-            inspect its source filing.
+          <h3 className="text-base font-medium tracking-tight text-[#10292d] sm:text-lg">
+            Revenue &amp; Net Profit by Financial Year
+          </h3>
+          <p className="mt-0.5 text-xs text-[#66726f]">
+            All rupees, lakhs &amp; crores standardized. Tap any column to inspect the source filing.
           </p>
         </div>
 
-        {/* Legend pills */}
-        <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+        <div className="flex flex-wrap items-center gap-3 text-[11.5px] text-[#66726f]">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-xs bg-blue-800" />
+            <span className="h-2.5 w-2.5 rounded-xs bg-[#0f3238]" />
             Revenue
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-xs bg-emerald-600" />
+            <span className="h-2.5 w-2.5 rounded-xs bg-[#2f7d57]" />
             Profit
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-xs bg-rose-600" />
+            <span className="h-2.5 w-2.5 rounded-xs bg-[#b3412e]" />
             Loss
           </span>
           {hasSuspectedUnitError && (
             <span className="inline-flex items-center gap-1.5">
-              <span className="bg-inferred-stripe h-2.5 w-2.5 rounded-xs border border-amber-500" />
-              Inferred Unit Fix
+              <span className="bg-inferred-stripe h-2.5 w-2.5 rounded-xs border border-[#8c7b33]" />
+              Inferred Fix
             </span>
           )}
         </div>
       </div>
 
-      {/* Interactive Banner when a suspected crores-vs-lakhs typo exists */}
+      {/* Interactive Toggle when a suspected crores-vs-lakhs typo exists */}
       {hasSuspectedUnitError && firstSuspect && (
-        <div className="mt-4 flex flex-col gap-3 rounded-xl border border-amber-300/90 bg-amber-50/80 p-3.5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-2.5">
-            <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
-            <div className="text-xs text-amber-950 sm:text-[13px]">
-              <strong className="font-bold">Unit-entry anomaly detected:</strong>{' '}
+        <div className="mt-3.5 flex flex-col gap-2.5 rounded-xl border border-[#8c7b33]/35 bg-[#f5f4ee] p-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-2">
+            <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#8c7b33]" aria-hidden="true" />
+            <div className="text-xs text-[#10292d]">
+              <strong className="font-semibold">Suspected unit typo:</strong>{' '}
               {applyUnitFix
-                ? `FY ${firstSuspect.financialYear} (${firstSuspect.activeFiling.id}) was filed with unit "${firstSuspect.activeFiling.unit}" (${firstSuspect.activeFiling.rawRevenue} revenue, ${firstSuspect.activeFiling.rawProfit} profit), which looks 100× too small compared to neighboring years. Currently displaying it as ${formatFromLakhs(
+                ? `FY ${firstSuspect.financialYear} (${firstSuspect.activeFiling.id}) was entered as "${firstSuspect.activeFiling.unit}" (${firstSuspect.activeFiling.rawRevenue}). Displayed as ${formatFromLakhs(
                     firstSuspect.suspectedUnitError.correctedRevenueLakhs,
                     'crores'
-                  )} (${formatFromLakhs(
-                    firstSuspect.suspectedUnitError.correctedRevenueLakhs,
-                    'lakhs'
-                  )}).`
-                : `Showing literal as-filed units (${formatRawReported(
+                  )}.`
+                : `Showing literal as-filed value (${formatRawReported(
                     firstSuspect.activeFiling.rawRevenue,
                     firstSuspect.activeFiling.unit
-                  )} in FY ${firstSuspect.financialYear}), which creates a steep ${Math.abs(
-                    firstSuspect.suspectedUnitError.literalDropPct
-                  ).toFixed(1)}% drop.`}
+                  )} in FY ${firstSuspect.financialYear}).`}
             </div>
           </div>
 
           <button
             type="button"
             onClick={onToggleUnitFix}
-            className={`shrink-0 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-              applyUnitFix
-                ? 'border-amber-400 bg-white text-amber-950 hover:bg-amber-100'
-                : 'border-blue-700 bg-blue-700 text-white hover:bg-blue-800'
-            }`}
+            className="shrink-0 rounded-full border border-[#0f3238] bg-[#0f3238] px-3 py-1 text-[11.5px] font-medium text-white transition-opacity hover:opacity-90 cursor-pointer"
           >
             {applyUnitFix
-              ? `View Literal ${formatFromLakhs(firstSuspect.reportedRevenueLakhs, 'lakhs')}`
+              ? `Show Literal ${formatFromLakhs(firstSuspect.reportedRevenueLakhs, 'lakhs')}`
               : `Apply ${formatFromLakhs(
                   firstSuspect.suspectedUnitError.correctedRevenueLakhs,
                   'crores'
@@ -170,30 +160,29 @@ export default function FinancialChart({
         </div>
       )}
 
-      {/* Scrollable Chart Canvas (keeps bars readable on 360px phones & 25-year datasets) */}
-      <div className="mt-5 overflow-x-auto pb-2">
-        <div style={{ minWidth: `${Math.max(540, svgWidth)}px` }}>
+      {/* Scrollable SVG Canvas */}
+      <div className="mt-4 overflow-x-auto pb-1">
+        <div style={{ minWidth: `${Math.max(520, svgWidth)}px` }}>
           <svg
             viewBox={`0 0 ${svgWidth} ${svgHeight}`}
             className="h-auto w-full select-none"
             role="img"
-            aria-label="Year by year revenue and net profit bar chart"
+            aria-label="Year by year revenue and net profit chart"
           >
             <defs>
-              {/* Diagonal amber hatch pattern for bars using inferred unit correction */}
               <pattern
-                id="inferredPattern"
+                id="ttlInferredPattern"
                 width="8"
                 height="8"
                 patternTransform="rotate(45 0 0)"
                 patternUnits="userSpaceOnUse"
               >
-                <rect width="8" height="8" fill="#FEF3C7" />
-                <line x1="0" y1="0" x2="0" y2="8" stroke="#D97706" strokeWidth="3.5" />
+                <rect width="8" height="8" fill="#f5f4ee" />
+                <line x1="0" y1="0" x2="0" y2="8" stroke="#8c7b33" strokeWidth="3.5" />
               </pattern>
             </defs>
 
-            {/* Horizontal grid lines and Y-axis ticks */}
+            {/* Horizontal Grid Lines & Ticks */}
             {ticks.map((val, idx) => {
               const y = valueToY(val);
               const isZero = Math.abs(val) < 0.0001;
@@ -204,15 +193,15 @@ export default function FinancialChart({
                     x2={svgWidth - padRight}
                     y1={y}
                     y2={y}
-                    stroke={isZero ? '#94A3B8' : '#E2E8F0'}
-                    strokeWidth={isZero ? 1.5 : 1}
+                    stroke={isZero ? '#66726f' : '#e2e0d6'}
+                    strokeWidth={isZero ? 1.3 : 1}
                     strokeDasharray={isZero ? undefined : '3 3'}
                   />
                   <text
                     x={padLeft - 8}
                     y={y + 4}
                     textAnchor="end"
-                    className="fill-slate-500 text-[10px] font-medium tabular-nums"
+                    className="fill-[#66726f] text-[10px] font-medium tabular-nums"
                   >
                     {isZero
                       ? '₹0'
@@ -224,16 +213,15 @@ export default function FinancialChart({
               );
             })}
 
-            {/* Columns per financial year */}
+            {/* Year Columns */}
             {financialSeries.map((item, idx) => {
               const colX = padLeft + idx * colWidth;
               const centerX = colX + colWidth / 2;
               const isSelected = activeEntry?.financialYear === item.financialYear;
 
-              // Missing financial year slot (e.g. 2020-21)
               if (item.isMissing) {
-                const ghostWidth = Math.min(34, colWidth * 0.52);
-                const ghostHeight = plotHeight * 0.55;
+                const ghostWidth = Math.min(34, colWidth * 0.5);
+                const ghostHeight = plotHeight * 0.54;
                 const ghostY = zeroY - ghostHeight;
                 return (
                   <g
@@ -250,8 +238,8 @@ export default function FinancialChart({
                         width={colWidth - 8}
                         height={plotHeight + 16}
                         rx="8"
-                        fill="#F8FAFC"
-                        stroke="#CBD5E1"
+                        fill="#f5f4ee"
+                        stroke="#e2e0d6"
                       />
                     )}
                     <rect
@@ -260,16 +248,17 @@ export default function FinancialChart({
                       width={ghostWidth}
                       height={ghostHeight}
                       rx="4"
-                      fill="#F8FAFC"
-                      stroke="#CBD5E1"
-                      strokeWidth="1.5"
+                      fill="#f5f4ee"
+                      stroke="#8c7b33"
+                      strokeOpacity="0.6"
+                      strokeWidth="1.4"
                       strokeDasharray="4 3"
                     />
                     <text
                       x={centerX}
                       y={ghostY + ghostHeight / 2 - 4}
                       textAnchor="middle"
-                      className="fill-slate-400 text-[9px] font-semibold"
+                      className="fill-[#66726f] text-[9px] font-medium"
                     >
                       No
                     </text>
@@ -277,7 +266,7 @@ export default function FinancialChart({
                       x={centerX}
                       y={ghostY + ghostHeight / 2 + 8}
                       textAnchor="middle"
-                      className="fill-slate-400 text-[9px] font-semibold"
+                      className="fill-[#66726f] text-[9px] font-medium"
                     >
                       Filing
                     </text>
@@ -285,7 +274,7 @@ export default function FinancialChart({
                       x={centerX}
                       y={svgHeight - 16}
                       textAnchor="middle"
-                      className="fill-amber-700 text-[10px] font-bold"
+                      className="fill-[#8c7b33] text-[10px] font-semibold"
                     >
                       {item.financialYear}
                     </text>
@@ -293,7 +282,7 @@ export default function FinancialChart({
                       x={centerX}
                       y={svgHeight - 4}
                       textAnchor="middle"
-                      className="fill-amber-600 text-[8.5px] font-medium"
+                      className="fill-[#8c7b33] text-[8.5px]"
                     >
                       Gap
                     </text>
@@ -321,47 +310,42 @@ export default function FinancialChart({
                   onMouseEnter={() => setHoveredFy(item.financialYear)}
                   onMouseLeave={() => setHoveredFy(null)}
                 >
-                  {/* Selection highlight backdrop */}
                   <rect
                     x={colX + 4}
                     y={padTop - 8}
                     width={colWidth - 8}
                     height={plotHeight + 16}
                     rx="8"
-                    fill={isSelected ? '#EFF6FF' : 'transparent'}
-                    stroke={isSelected ? '#BFDBFE' : 'transparent'}
+                    fill={isSelected ? '#f5f4ee' : 'transparent'}
+                    stroke={isSelected ? '#e2e0d6' : 'transparent'}
                   />
 
-                  {/* Revenue Bar */}
                   <rect
                     x={revX}
                     y={revY}
                     width={barWidth}
                     height={revHeight}
                     rx="3"
-                    fill={item.usingInferredUnitFix ? 'url(#inferredPattern)' : '#1E40AF'}
-                    stroke={item.usingInferredUnitFix ? '#D97706' : 'none'}
+                    fill={item.usingInferredUnitFix ? 'url(#ttlInferredPattern)' : '#0f3238'}
+                    stroke={item.usingInferredUnitFix ? '#8c7b33' : 'none'}
                     strokeWidth={item.usingInferredUnitFix ? 1.5 : 0}
                   />
 
-                  {/* Profit or Loss Bar */}
                   <rect
                     x={profX}
                     y={profY}
                     width={barWidth}
                     height={profHeight}
                     rx="3"
-                    fill={isLoss ? '#DC2626' : '#059669'}
-                    opacity={item.usingInferredUnitFix ? 0.85 : 1}
+                    fill={isLoss ? '#b3412e' : '#2f7d57'}
                   />
 
-                  {/* Top value annotation above revenue bar for quick scanning */}
                   <text
                     x={centerX}
                     y={Math.min(revY, profY) - 6}
                     textAnchor="middle"
-                    className={`text-[9.5px] font-semibold tabular-nums ${
-                      item.usingInferredUnitFix ? 'fill-amber-800' : 'fill-slate-600'
+                    className={`text-[9.5px] font-medium tabular-nums ${
+                      item.usingInferredUnitFix ? 'fill-[#8c7b33]' : 'fill-[#66726f]'
                     }`}
                   >
                     {formatFromLakhs(item.revenueLakhs, unitMode, { decimals: 1 }).replace(
@@ -370,27 +354,23 @@ export default function FinancialChart({
                     )}
                   </text>
 
-                  {/* X-axis FY label */}
                   <text
                     x={centerX}
                     y={svgHeight - 16}
                     textAnchor="middle"
                     className={`text-[10.5px] tabular-nums ${
-                      isSelected ? 'fill-blue-900 font-bold' : 'fill-slate-700 font-medium'
+                      isSelected ? 'fill-[#10292d] font-semibold' : 'fill-[#66726f]'
                     }`}
                   >
                     {item.financialYear}
                   </text>
 
-                  {/* Subtle sub-tag for Revised / Suspect / Late */}
                   {(item.isRevised || item.suspectedUnitError || item.isLateFiling) && (
                     <text
                       x={centerX}
                       y={svgHeight - 4}
                       textAnchor="middle"
-                      className={`text-[8.5px] font-semibold ${
-                        item.suspectedUnitError ? 'fill-amber-700' : 'fill-blue-700'
-                      }`}
+                      className="fill-[#8c7b33] text-[8.5px] font-semibold"
                     >
                       {item.suspectedUnitError
                         ? item.usingInferredUnitFix
@@ -408,20 +388,19 @@ export default function FinancialChart({
         </div>
       </div>
 
-      {/* Interactive Selected Year Inspector Strip */}
+      {/* Selected Year Inspector Strip */}
       {activeEntry && (
-        <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/90 p-4">
+        <div className="mt-3 rounded-xl border border-[#e2e0d6] bg-[#f5f4ee]/70 p-3.5">
           {activeEntry.isMissing ? (
-            <div className="flex items-start gap-3">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+            <div className="flex items-start gap-2.5">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#8c7b33]" aria-hidden="true" />
               <div>
-                <p className="text-sm font-bold text-slate-900">
+                <p className="text-xs font-semibold text-[#10292d]">
                   FY {activeEntry.financialYear} · Missing Accounts Filing
                 </p>
-                <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                  No Accounts statement was filed for FY {activeEntry.financialYear}. We show this
-                  year explicitly as a gap so multi-year comparisons remain honest rather than
-                  interpolating missing revenue or profit.
+                <p className="mt-0.5 text-xs text-[#66726f]">
+                  No Accounts statement was filed for FY {activeEntry.financialYear}. Shown as an
+                  explicit gap so multi-year comparisons stay honest.
                 </p>
               </div>
             </div>
@@ -429,72 +408,57 @@ export default function FinancialChart({
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-bold text-slate-950">
+                  <span className="text-xs font-semibold text-[#10292d]">
                     FY {activeEntry.financialYear}
                   </span>
-                  <span className="rounded bg-white px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700 ring-1 ring-slate-200">
+                  <span className="rounded border border-[#e2e0d6] bg-white px-1.5 py-0.5 font-mono text-[10.5px] text-[#10292d]">
                     {activeEntry.activeFiling.id}
                   </span>
-                  <span className="text-xs text-slate-500">
+                  <span className="text-[11.5px] text-[#66726f]">
                     Filed {formatDisplayDate(activeEntry.activeFiling.filed)}
                   </span>
                   {activeEntry.isRevised && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-semibold text-blue-800">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#cdc8f6]/50 px-2 py-0.5 text-[10.5px] font-medium text-[#1e1a44]">
                       <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                      Revised Filing Used
+                      Revised
                     </span>
                   )}
                   {activeEntry.suspectedUnitError && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-900">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#8c7b33]/15 px-2 py-0.5 text-[10.5px] font-medium text-[#8c7b33]">
                       <Info className="h-3 w-3" aria-hidden="true" />
-                      {activeEntry.usingInferredUnitFix ? '100× Cr Fix Active' : 'Literal Unit'}
+                      {activeEntry.usingInferredUnitFix ? '100× Cr Fix' : 'Literal'}
                     </span>
                   )}
                 </div>
-
-                <p className="mt-1 text-xs text-slate-600">
-                  Reported as{' '}
-                  <strong className="font-semibold text-slate-800">
+                <p className="mt-1 text-xs text-[#66726f]">
+                  Raw filing:{' '}
+                  <strong className="font-medium text-[#10292d]">
                     {formatRawReported(
                       activeEntry.activeFiling.rawRevenue,
                       activeEntry.activeFiling.unit
                     )}
                   </strong>{' '}
-                  revenue and{' '}
-                  <strong className="font-semibold text-slate-800">
+                  rev /{' '}
+                  <strong className="font-medium text-[#10292d]">
                     {formatRawReported(
                       activeEntry.activeFiling.rawProfit,
                       activeEntry.activeFiling.unit
                     )}
                   </strong>{' '}
                   profit.
-                  {activeEntry.supersededFilings.length > 0 && (
-                    <span>
-                      {' '}
-                      Supersedes {activeEntry.supersededFilings[0].id} (
-                      {formatRawReported(
-                        activeEntry.supersededFilings[0].rawRevenue,
-                        activeEntry.supersededFilings[0].unit
-                      )}{' '}
-                      rev /{' '}
-                      {formatRawReported(
-                        activeEntry.supersededFilings[0].rawProfit,
-                        activeEntry.supersededFilings[0].unit
-                      )}{' '}
-                      profit).
-                    </span>
-                  )}
+                  {activeEntry.supersededFilings.length > 0 &&
+                    ` Supersedes ${activeEntry.supersededFilings[0].id}.`}
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-4 border-t border-slate-200 pt-3 sm:border-t-0 sm:pt-0">
+              <div className="flex flex-wrap items-center gap-4 border-t border-[#e2e0d6] pt-2.5 sm:border-t-0 sm:pt-0">
                 <div>
-                  <p className="text-[11px] font-semibold text-slate-500 uppercase">Revenue</p>
-                  <p className="text-base font-extrabold text-blue-900 tabular-nums">
+                  <p className="ttl-k">Revenue</p>
+                  <p className="text-sm font-semibold text-[#10292d] tabular-nums">
                     {formatFromLakhs(activeEntry.revenueLakhs, unitMode)}
                   </p>
                   {activeEntry.revenueGrowthPct !== null && (
-                    <p className="text-[11px] text-slate-500 tabular-nums">
+                    <p className="text-[11px] text-[#66726f] tabular-nums">
                       {formatPercent(activeEntry.revenueGrowthPct, { showPlus: true })}{' '}
                       {activeEntry.growthLabel}
                     </p>
@@ -502,16 +466,16 @@ export default function FinancialChart({
                 </div>
 
                 <div>
-                  <p className="text-[11px] font-semibold text-slate-500 uppercase">Net Profit</p>
+                  <p className="ttl-k">Net Profit</p>
                   <p
-                    className={`text-base font-extrabold tabular-nums ${
-                      activeEntry.profitLakhs < 0 ? 'text-rose-700' : 'text-emerald-700'
+                    className={`text-sm font-semibold tabular-nums ${
+                      activeEntry.profitLakhs < 0 ? 'text-[#b3412e]' : 'text-[#2f7d57]'
                     }`}
                   >
                     {formatFromLakhs(activeEntry.profitLakhs, unitMode)}
                   </p>
                   {activeEntry.profitMarginPct !== null && (
-                    <p className="text-[11px] text-slate-500 tabular-nums">
+                    <p className="text-[11px] text-[#66726f] tabular-nums">
                       {activeEntry.profitMarginPct}% margin
                     </p>
                   )}
@@ -521,6 +485,6 @@ export default function FinancialChart({
           )}
         </div>
       )}
-    </section>
+    </div>
   );
 }
