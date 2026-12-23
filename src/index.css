@@ -1,8 +1,11 @@
 @import "tailwindcss";
+@import "./styles/treasuryTheme.css";
 
 @layer base {
   body {
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'Inter Tight', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: #f5f4ee;
+    color: #10292d;
   }
 
   code,
@@ -12,18 +15,17 @@
   }
 }
 
-/* Keep financial figures vertically aligned across rows and cards */
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Subtle diagonal stripe pattern used on chart bars where an inferred unit correction is active */
+/* Subtle diagonal stripe pattern used on bars where an inferred unit correction is active */
 .bg-inferred-stripe {
   background-image: repeating-linear-gradient(
     -45deg,
-    rgba(217, 119, 6, 0.12),
-    rgba(217, 119, 6, 0.12) 6px,
-    rgba(255, 255, 255, 0.9) 6px,
-    rgba(255, 255, 255, 0.9) 12px
+    rgba(140, 123, 51, 0.22),
+    rgba(140, 123, 51, 0.22) 6px,
+    rgba(255, 255, 255, 0.92) 6px,
+    rgba(255, 255, 255, 0.92) 12px
   );
 }
