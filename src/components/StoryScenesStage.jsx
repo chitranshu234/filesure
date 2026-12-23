@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { AlertOctagon, ArrowRight, CheckCircle2, Sparkles, Users } from 'lucide-react';
 import {
   formatCount,
@@ -106,8 +106,9 @@ function GovernanceAndLoanScene({ analysis, unitMode }) {
                 {primaryLoan.lender} · {formatCurrencyINR(primaryLoan.amountInr, unitMode)}
               </p>
               <p className="mt-0.5 text-[11px] text-[#93aaa6]">
-                Registered {primaryLoan.registered ? formatDisplayDate(primaryLoan.registered.filed) : '—'} · Repaid{' '}
-                {primaryLoan.repaid ? formatDisplayDate(primaryLoan.repaid.filed) : 'Not repaid'}
+                Registered{' '}
+                {primaryLoan.registered ? formatDisplayDate(primaryLoan.registered.filed) : '—'} ·
+                Repaid {primaryLoan.repaid ? formatDisplayDate(primaryLoan.repaid.filed) : 'Not repaid'}
               </p>
             </div>
             {primaryLoan.status === 'paradox' && (
@@ -141,8 +142,8 @@ function GovernanceAndLoanScene({ analysis, unitMode }) {
 }
 
 /**
- * Scene 03: Clean stacked comparison showing how dirty raw MCA quirks
- * were transformed into verified, audit-ready numbers.
+ * Scene 03: Clean comparison card showing raw dirty JSON quirks
+ * transformed into verified, audit-ready numbers.
  */
 function CleaningComparisonScene({ analysis, unitMode }) {
   const { rawCount, cleanedCount, duplicateCount, financialSeries, issues } = analysis;
@@ -197,7 +198,8 @@ function CleaningComparisonScene({ analysis, unitMode }) {
               <li className="flex items-center gap-1.5">
                 <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#8c7b33]" aria-hidden="true" />
                 <span>
-                  FY {suspectYear.financialYear}: {formatRawReported(
+                  FY {suspectYear.financialYear}:{' '}
+                  {formatRawReported(
                     suspectYear.activeFiling.rawRevenue,
                     suspectYear.activeFiling.unit
                   )}{' '}
@@ -210,7 +212,7 @@ function CleaningComparisonScene({ analysis, unitMode }) {
       </div>
 
       <div className="rounded-xl border border-[#e2e0d6] bg-[#f5f4ee] p-3 text-xs text-[#66726f]">
-        Every discrepancy stays visible in the Dark Audit panel below—nothing is silently hidden
+        Every discrepancy stays visible in the Data Audit panel below—nothing is silently hidden
         from CAs or legal reviewers.
       </div>
     </div>
@@ -218,9 +220,9 @@ function CleaningComparisonScene({ analysis, unitMode }) {
 }
 
 /**
- * Sticky 3-Scene Deep Dive section (.ttl-feats / .ttl-stage).
- * On desktop, the left stage sticks and morphs smoothly as each right-column story
- * block enters the center of the viewport. On mobile, each block displays its own inline card.
+ * Deep Dive section: renders three separate, self-contained 2-column rows (01, 02, 03),
+ * each pairing a dedicated interactive visual card with its plain-English explanation.
+ * Avoiding single sticky-stage height clipping ensures every card stays visible on all viewports.
  */
 export default function StoryScenesStage({
   analysis,
@@ -230,43 +232,13 @@ export default function StoryScenesStage({
   selectedFy,
   onSelectFy,
 }) {
-  const [activeScene, setActiveScene] = useState(0);
-
-  useEffect(() => {
-    const blocks = Array.from(document.querySelectorAll('[data-ttl-feat]'));
-    if (blocks.length === 0 || typeof IntersectionObserver === 'undefined') return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            setActiveScene(Number(entry.target.dataset.ttlFeat));
-          }
-        });
-      },
-      { rootMargin: '-42% 0px -42% 0px' }
-    );
-    blocks.forEach((b) => io.observe(b));
-    return () => io.disconnect();
-  }, [analysis.company]);
-
-  const featureBlocks = [
+  const rows = [
     {
+      num: '01',
       title: 'Revenue, profit & unit normalization',
-      text: 'Accounts filings jump across rupees, lakhs, and crores—and even omit FY 2020-21 entirely. Every number is standardized onto one honest scale, preserving missing years as visible gaps and letting you toggle suspected unit typos.',
-    },
-    {
-      title: 'Board evolution & debt timeline audit',
-      text: 'Track founding directors, leadership swaps, equity capital raises, and loan facilities—including chronological paradoxes where a loan repayment is dated before the loan itself was registered.',
-    },
-    {
-      title: 'Deduplication, revisions & date repair',
-      text: 'Mixed DD/MM/YYYY dates, exact duplicate filing IDs, and revised financial statements are merged and reconciled automatically while keeping superseded figures accessible for audit review.',
-    },
-  ];
-
-  const renderScene = (idx) => {
-    if (idx === 0) {
-      return (
+      text: 'Accounts filings jump across rupees, lakhs, and crores—and omit FY 2020-21 entirely. Every number is standardized onto one honest scale, preserving missing years as visible gaps and letting you toggle suspected unit typos.',
+      darkCard: false,
+      scene: (
         <FinancialChart
           financialSeries={analysis.financialSeries}
           unitMode={unitMode}
@@ -277,53 +249,57 @@ export default function StoryScenesStage({
           onSelectFy={onSelectFy}
           compact
         />
-      );
-    }
-    if (idx === 1) {
-      return <GovernanceAndLoanScene analysis={analysis} unitMode={unitMode} />;
-    }
-    return <CleaningComparisonScene analysis={analysis} unitMode={unitMode} />;
-  };
+      ),
+    },
+    {
+      num: '02',
+      title: 'Board evolution & debt timeline audit',
+      text: 'Track founding directors, leadership swaps, equity capital raises, and loan facilities—including chronological paradoxes where a loan repayment is dated before the loan itself was registered.',
+      darkCard: true,
+      scene: <GovernanceAndLoanScene analysis={analysis} unitMode={unitMode} />,
+    },
+    {
+      num: '03',
+      title: 'Deduplication, revisions & date repair',
+      text: 'Mixed DD/MM/YYYY dates, exact duplicate filing IDs, and revised financial statements are merged and reconciled automatically while keeping superseded figures accessible for audit review.',
+      darkCard: false,
+      scene: <CleaningComparisonScene analysis={analysis} unitMode={unitMode} />,
+    },
+  ];
 
   return (
     <section id="deep-dive" className="ttl-sec ttl-feats" data-sec="deep-dive">
       <div className="ttl-wrap">
-        <div className="ttl-label mb-6">Deep Dive · Interactive Breakdown</div>
+        <div className="ttl-label mb-3">Deep Dive · Interactive Breakdown</div>
+        <h2 className="ttl-h2 mb-10 text-[#10292d]">
+          Three lenses on the <span className="ttl-gold">company&apos;s filings</span>
+        </h2>
 
-        <div className="ttl-feat-grid">
-          {/* Desktop Sticky Morphing Stage */}
-          <div className="ttl-stage-col">
-            <div className="ttl-stage" data-scene={activeScene}>
-              <div className="ttl-stage-layer">{renderScene(activeScene)}</div>
+        <div className="space-y-10">
+          {rows.map((row) => (
+            <article
+              key={row.num}
+              className="grid grid-cols-1 items-center gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.85fr)] lg:gap-10"
+            >
+              {/* Dedicated visual card for this row */}
               <div
-                className={`px-6 pb-4 text-[11.5px] font-medium tabular-nums ${
-                  activeScene === 1 ? 'text-[#93aaa6]' : 'text-[#66726f]'
+                className={`min-w-0 rounded-2xl border p-5 sm:p-6 ${
+                  row.darkCard
+                    ? 'border-white/10 bg-[#0c2f35] text-[#eef2ec] shadow-[0_30px_70px_-40px_rgba(12,47,53,0.7)]'
+                    : 'border-[#e2e0d6] bg-white text-[#10292d] shadow-[0_24px_60px_-44px_rgba(16,41,45,0.28)]'
                 }`}
               >
-                <b className="text-[#8c7b33]">{String(activeScene + 1).padStart(2, '0')}</b> / 03
+                {row.scene}
               </div>
-            </div>
-          </div>
 
-          {/* Right Scroll Narrative Blocks */}
-          <div className="ttl-feat-copy">
-            {featureBlocks.map((item, idx) => (
-              <article
-                key={item.title}
-                data-ttl-feat={idx}
-                data-feat={idx}
-                data-on={activeScene === idx ? 'true' : undefined}
-                onClick={() => setActiveScene(idx)}
-                className="ttl-feat"
-              >
-                {/* Mobile inline scene */}
-                <div className="ttl-feat-inline p-4">{renderScene(idx)}</div>
-                <span className="ttl-feat-n">{String(idx + 1).padStart(2, '0')}</span>
-                <h3 className="ttl-feat-title">{item.title}</h3>
-                <p className="text-sm leading-relaxed">{item.text}</p>
-              </article>
-            ))}
-          </div>
+              {/* Dedicated copy block for this row */}
+              <div className="space-y-2.5 px-1">
+                <span className="ttl-feat-n inline-block">{row.num}</span>
+                <h3 className="ttl-feat-title text-[#10292d]">{row.title}</h3>
+                <p className="text-sm leading-relaxed text-[#66726f]">{row.text}</p>
+              </div>
+            </article>
+          ))}
         </div>
       </div>
     </section>

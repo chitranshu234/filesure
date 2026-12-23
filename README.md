@@ -6,7 +6,7 @@ Turns raw Indian MCA corporate filings JSON into a clear, 1-minute financial, go
 
 - **Perspective Bezel Hero Dashboard:** Interactive dossier view (`Overview`, `Revenue & Profit`, `Filings`) with floating anomaly cards that respond to scroll.
 - **Scroll-Inked 60-Second Narrative:** Plain-English company summary paired with key revenue, growth multiple, and audit metrics.
-- **Sticky 3-Scene Deep Dive:** Morphs smoothly between the normalized Revenue & Net Profit SVG chart (with explicit `2020-21` gap and toggleable `2023-24` unit-typo fix), Board & Loan Paradox investigation, and Before-vs-After Data Cleaning cards.
+- **Three-Lens Deep Dive:** Dedicated side-by-side interactive cards for the normalized Revenue & Net Profit SVG chart (with explicit `2020-21` gap and toggleable `2023-24` unit-typo fix), dark deep-teal Board & Loan Paradox investigation, and Before-vs-After Data Cleaning diff.
 - **Year-by-Year Chapters & Paginated Filings Ledger:** Groups corporate events into Indian financial years and scales cleanly to 100+ filings.
 - **Dark Deep-Teal Data Audit Panel:** Expandable accordion disclosures detailing every hidden issue found in the JSON and how it was handled.
 - **Built-in JSON & Edge-Case Playground:** Test **Blank**, **Empty Filings**, **Wrong / Broken JSON**, **Partially Corrupted**, and **Very Long (100+ Filings)** inputs or upload `.json` files in one click.
