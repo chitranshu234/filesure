@@ -28,6 +28,12 @@ export default function FinancialChart({
     [financialSeries]
   );
 
+  const suspectYears = useMemo(
+    () => financialSeries.filter((item) => Boolean(item.suspectedUnitError)),
+    [financialSeries]
+  );
+  const firstSuspect = suspectYears[0] || null;
+
   // Pick a sensible active detail card: hovered/selected year, or default to latest valid year
   const activeFy = hoveredFy || selectedFy || validEntries[validEntries.length - 1]?.financialYear;
   const activeEntry =
@@ -122,15 +128,26 @@ export default function FinancialChart({
       </div>
 
       {/* Interactive Banner when a suspected crores-vs-lakhs typo exists */}
-      {hasSuspectedUnitError && (
+      {hasSuspectedUnitError && firstSuspect && (
         <div className="mt-4 flex flex-col gap-3 rounded-xl border border-amber-300/90 bg-amber-50/80 p-3.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-2.5">
             <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
             <div className="text-xs text-amber-950 sm:text-[13px]">
               <strong className="font-bold">Unit-entry anomaly detected:</strong>{' '}
               {applyUnitFix
-                ? 'FY 2023-24 was filed with unit "lakhs" (8.91 revenue, 0.77 profit), which looks 100× too small compared to neighboring years. Currently displaying it as ₹8.91 Cr (₹891 L).'
-                : 'Showing literal as-filed units (₹8.91 L in FY 2023-24), which creates a steep 98.6% cliff.'}
+                ? `FY ${firstSuspect.financialYear} (${firstSuspect.activeFiling.id}) was filed with unit "${firstSuspect.activeFiling.unit}" (${firstSuspect.activeFiling.rawRevenue} revenue, ${firstSuspect.activeFiling.rawProfit} profit), which looks 100× too small compared to neighboring years. Currently displaying it as ${formatFromLakhs(
+                    firstSuspect.suspectedUnitError.correctedRevenueLakhs,
+                    'crores'
+                  )} (${formatFromLakhs(
+                    firstSuspect.suspectedUnitError.correctedRevenueLakhs,
+                    'lakhs'
+                  )}).`
+                : `Showing literal as-filed units (${formatRawReported(
+                    firstSuspect.activeFiling.rawRevenue,
+                    firstSuspect.activeFiling.unit
+                  )} in FY ${firstSuspect.financialYear}), which creates a steep ${Math.abs(
+                    firstSuspect.suspectedUnitError.literalDropPct
+                  ).toFixed(1)}% drop.`}
             </div>
           </div>
 
@@ -143,7 +160,12 @@ export default function FinancialChart({
                 : 'border-blue-700 bg-blue-700 text-white hover:bg-blue-800'
             }`}
           >
-            {applyUnitFix ? 'View Literal ₹8.91 L' : 'Apply ₹8.91 Cr Fix'}
+            {applyUnitFix
+              ? `View Literal ${formatFromLakhs(firstSuspect.reportedRevenueLakhs, 'lakhs')}`
+              : `Apply ${formatFromLakhs(
+                  firstSuspect.suspectedUnitError.correctedRevenueLakhs,
+                  'crores'
+                )} Fix`}
           </button>
         </div>
       )}
@@ -396,8 +418,8 @@ export default function FinancialChart({
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-slate-600">
                   No Accounts statement was filed for FY {activeEntry.financialYear}. We show this
-                  year explicitly as a gap so growth between FY 2019-20 and FY 2021-22 is not
-                  mistaken for a single-year jump.
+                  year explicitly as a gap so multi-year comparisons remain honest rather than
+                  interpolating missing revenue or profit.
                 </p>
               </div>
             </div>
