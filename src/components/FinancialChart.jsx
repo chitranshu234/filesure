@@ -62,7 +62,7 @@ export default function FinancialChart({
   const svgHeight = 300;
   const padTop = 28;
   const padBottom = 42;
-  const padLeft = 64;
+  const padLeft = 80;
   const padRight = 24;
   const plotHeight = svgHeight - padTop - padBottom;
 
@@ -216,7 +216,9 @@ export default function FinancialChart({
                   >
                     {isZero
                       ? '₹0'
-                      : formatFromLakhs(val, unitMode, { decimals: 1 }).replace('₹', '₹')}
+                      : formatFromLakhs(val, unitMode, {
+                          decimals: Math.abs(val) >= 100 ? 0 : 1,
+                        })}
                   </text>
                 </g>
               );

@@ -53,7 +53,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
       <Header
         unitMode={unitMode}
         onUnitModeChange={setUnitMode}
@@ -61,7 +61,7 @@ export default function App() {
         activePresetLabel={activePresetLabel}
       />
 
-      <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+      <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-6 sm:px-6 sm:py-8">
         {analysis.status !== 'ok' ? (
           <EmptyAndErrorStates
             analysis={analysis}

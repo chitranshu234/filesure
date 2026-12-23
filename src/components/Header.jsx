@@ -40,7 +40,7 @@ export default function Header({
         </div>
 
         {/* Display scale switcher & JSON inspector button */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <div
             className="inline-flex rounded-lg border border-slate-200 bg-slate-100/80 p-0.5"
             role="group"

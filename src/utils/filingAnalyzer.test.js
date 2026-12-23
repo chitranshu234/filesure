@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { OFFICIAL_FILINGS, EDGE_CASE_PRESETS } from '../data/sampleFilings.js';
 import { analyzeCompanyFilings } from './filingAnalyzer.js';
+import { formatCurrencyINR, formatDisplayDate, formatExactINR } from './formatters.js';
 
 describe('analyzeCompanyFilings - Official Tarangini Packaging dataset', () => {
   it('cleans duplicates, sorts chronologically, and preserves all valid records', () => {
@@ -109,5 +110,15 @@ describe('analyzeCompanyFilings - Edge cases (empty, wrong, partial, very long)'
     assert.equal(res.status, 'ok');
     assert.ok(res.cleanedCount >= 100);
     assert.equal(res.hasSuspectedUnitError, false);
+  });
+});
+
+describe('formatters - Indian numbering and dates', () => {
+  it('formats crores, lakhs, and exact INR with en-IN grouping', () => {
+    assert.equal(formatExactINR(12000000), '₹1,20,00,000');
+    assert.equal(formatCurrencyINR(112460000, 'auto'), '₹11.25 Cr');
+    assert.equal(formatCurrencyINR(112460000, 'lakhs'), '₹1,124.6 L');
+    assert.equal(formatCurrencyINR(-310000, 'auto'), '-₹3.10 L');
+    assert.equal(formatDisplayDate('2016-07-11'), '11 Jul 2016');
   });
 });
