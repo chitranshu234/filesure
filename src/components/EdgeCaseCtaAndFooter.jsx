@@ -213,9 +213,10 @@ export default function EdgeCaseCtaAndFooter({
             </button>
           </div>
           <p className="mt-4 max-w-4xl text-[11.5px] leading-relaxed text-[#66726f]">
-            Sample records for Tarangini Packaging Private Limited and stress-test presets are
-            fictional data provided for evaluation. Anomalies are detected algorithmically from
-            uploaded or pasted filings JSON without silently altering source figures.
+            Prepared by Chitranshu Pandey · Sample records for Tarangini Packaging Private Limited
+            and stress-test presets are fictional data provided for evaluation. Anomalies are
+            detected algorithmically from uploaded or pasted filings JSON without silently altering
+            source figures.
           </p>
         </div>
 
